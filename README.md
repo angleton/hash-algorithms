@@ -1,19 +1,17 @@
 # Hash Algorithms
 
-Educational, from-scratch implementations of hashing algorithms, built
-incrementally using BDD (Behavior-Driven Development) — each algorithm's
-individual steps are described as Gherkin scenarios with known correct
-inputs/outputs before being implemented, in addition to a full end-to-end
-test of the whole algorithm.
+Educational hashing implementations built using BDD (Behavior-Driven
+Development), with stage-level scenarios and end-to-end tests. SHA-256 and
+Scrypt are implemented in Rust for learning; RandomX uses a reference
+backend for complete hashes alongside independently implemented stages.
 
 ## Algorithms
 
 - [**RandomX**](RandomX/) — the memory-hard, CPU-friendly proof-of-work
   hash algorithm used by Monero, with a working light-mode implementation
   and CPU/memory telemetry. See [RandomX/README.md](RandomX/README.md).
-- [**SHA-256**](SHA256/) — a BDD-first scaffold for the standard SHA-256
-  pipeline. The feature files cover each step, while the implementation is
-  intentionally left pending for comparison against older code.
+- [**SHA-256**](SHA256/) — an educational, from-scratch implementation of
+  the standard SHA-256 pipeline, with stage-level and end-to-end tests.
 - [**Scrypt**](Scrypt/) — an educational implementation of the memory-hard
   password-based key derivation function used by Litecoin and other coins.
 

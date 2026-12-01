@@ -21,9 +21,9 @@ public standard implemented freely throughout cryptographic software.
 The implementation is organized into these ordered stages:
 
 1. `stage_01_padding`: append the marker, zero padding, and 64-bit length.
-2. `stage_02_block_parsing`: parse 512-bit blocks into big-endian words.
-3. `stage_03_schedule_expansion`: expand 16 words into the 64-word schedule.
-4. `stage_04_schedule_ready`: record the completed schedule used by compression.
+2. `stage_02_block_parsing`: extract each 512-bit block.
+3. `stage_03_schedule_expansion`: parse the block into 16 big-endian words.
+4. `stage_04_schedule_ready`: expand those words into the 64-word schedule.
 5. `stage_05_compression`: execute 64 rounds and update the chaining state.
 6. `stage_06_digest_serialization`: encode the eight final words as 32 bytes.
 7. `stage_07`: validate telemetry ordering, CPU time, and memory attribution.
@@ -50,6 +50,32 @@ through a Merkle-Damgard compression construction:
 All additions are modulo $2^{32}$. SHA-256 is designed so that reversing
 these transformations is computationally infeasible, but calculating a
 digest in the forward direction is fast.
+
+### Following the input `abc`
+
+The UTF-8 bytes for `abc` are `61 62 63`. Padding appends `80`, then
+zeroes, then the original length (24 bits) as a 64-bit big-endian number.
+The result fits in one 512-bit block. Its first 32-bit word is `61626380`
+and its last is `00000018`.
+
+The schedule starts with those 16 block words and expands them to 64.
+Compression starts from eight fixed state words, named `a` through `h`.
+Each round combines a schedule word, a round constant, and the working
+state. `Ch` chooses bits from two words using a third word; `Maj` takes the
+majority bit of three words. Rotations, XORs, and additions mix the bits,
+and the working words are shifted into their new positions. For `abc`, the
+first round changes `a` from `6a09e667` to `5d6aebcd`.
+
+After all 64 rounds, the working state is added to the block's initial
+state. The resulting eight words become the input state for the next block,
+or, for this one-block example, are serialized to the digest:
+
+```text
+ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+```
+
+For the detailed formulas and constants, see the
+[Secure Hash Standard](https://csrc.nist.gov/pubs/fips/180-4/upd1/final).
 
 ## Where Brute Force Happens
 
