@@ -17,10 +17,15 @@ implement efficiently in dedicated hardware (ASICs), which centralizes
 mining around whoever can afford that hardware. RandomX is designed
 specifically to resist this: it dynamically generates and executes
 semi-random *programs* using general-purpose CPU instructions (integer
-math, floating point math, branches) and leans on large, slow memory
-("memory-hard") to make general-purpose CPUs competitive. Dynamically
-generated programs make specialized hardware less straightforward to design,
-though they do not rule out ASICs.
+math, floating point math, branches) and is **memory-hard**: efficient
+hashing requires a substantial amount of working memory and repeated
+accesses to it; using less memory requires more computation and slows
+hashing. In RandomX, miners can keep a roughly 2 GiB Dataset in memory
+for fast hashing, while a verifier can use a 256 MiB Cache and recompute
+Dataset items at the cost of more CPU time. This memory cost, together
+with dynamically generated programs, makes general-purpose CPUs
+competitive and specialized hardware less straightforward to design,
+though it does not rule out ASICs.
 
 ## Hashing Versus Brute-Force Mining
 
