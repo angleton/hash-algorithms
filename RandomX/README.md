@@ -297,6 +297,17 @@ can provide a key and input explicitly:
 cargo run --release -- "test key 000" "This is a test"
 ```
 
+For an animated terminal walkthrough of the light-mode pipeline followed by
+a real hash calculation, see [animation/](animation/):
+
+```powershell
+cargo run --release --manifest-path animation/Cargo.toml
+```
+
+The walkthrough illustrates conceptual stages; live backend timings are
+available only for Cache initialization, VM initialization, and hash
+execution.
+
 To model a mining loop, vary the nonce in the input and call the hash function
 for each candidate, then compare each digest with a target. This educational
 CLI exposes the single-trial computation; it does not implement a nonce range
