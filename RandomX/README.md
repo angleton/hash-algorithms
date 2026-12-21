@@ -12,20 +12,75 @@ goes green.
 
 ## Why RandomX?
 
-Most proof-of-work algorithms (like Bitcoin's SHA-256) are trivial to
-implement efficiently in dedicated hardware (ASICs), which centralizes
-mining around whoever can afford that hardware. RandomX is designed
-specifically to resist this: it dynamically generates and executes
-semi-random *programs* using general-purpose CPU instructions (integer
-math, floating point math, branches) and is **memory-hard**: efficient
-hashing requires a substantial amount of working memory and repeated
-accesses to it; using less memory requires more computation and slows
-hashing. In RandomX, miners can keep a roughly 2 GiB Dataset in memory
-for fast hashing, while a verifier can use a 256 MiB Cache and recompute
-Dataset items at the cost of more CPU time. This memory cost, together
-with dynamically generated programs, makes general-purpose CPUs
-competitive and specialized hardware less straightforward to design,
-though it does not rule out ASICs.
+RandomX was designed to make general-purpose CPUs competitive for
+proof-of-work, rather than make hashing a fixed sequence of operations that
+can be reproduced efficiently in specialized hardware (ASICs). Its approach
+combines **dynamic CPU work** with **memory-hardness**: each hash runs
+deterministically generated programs in a CPU-oriented virtual machine and
+repeatedly accesses a large working set. Specialized hardware is still
+possible; the goal is to reduce its efficiency advantage, not to promise that
+ASICs can never be built.
+
+### Dynamic work for general-purpose CPUs
+
+A conventional hash has a fixed computation: its data changes, but the
+operations are always the same. RandomX also feeds the VM a generated
+program. Its instruction set mixes integer and floating-point arithmetic,
+branches, and memory operations, so hashing exercises CPU execution units
+and their memory hierarchy. CPU targeting is deliberate: CPUs are broadly
+available, and their documented instruction sets share a useful common
+subset across vendors. The reference implementation can compile VM programs
+to native machine code at runtime, avoiding the overhead of interpreting
+every instruction.
+
+The program stream is pseudorandom but deterministic: the same key and input
+always produce the same hash and program sequence. RandomX chains eight
+programs, deriving each later program from the previous program's register
+state. A miner cannot compute a candidate's final hash without completing
+the chain, even if an intermediate program happens to be unusually costly.
+
+### Memory-hard work and verification
+
+The key initializes a 256 MiB Argon2d Cache. From this, RandomX derives a
+Dataset of about 2,080 MiB. A fast-mode miner keeps the Dataset in memory;
+light mode keeps the Cache and derives Dataset items as they are needed.
+Both modes produce the same hash, while light mode trades lower memory use
+for more computation.
+
+The Dataset is deliberately larger than typical on-chip cache and is
+accessed throughout VM execution. This makes memory latency and capacity
+part of the work, rather than allowing a design to rely only on a small,
+fast computation core. The 256 MiB light-mode option lets verifiers validate
+proofs without storing the full Dataset, while preserving the same result.
+
+## History: CryptoNight to RandomX
+
+RandomX was **not a renamed CryptoNight**. They are different proof-of-work
+algorithms. CryptoNight was designed around 2013 as part of CryptoNote, and
+Monero inherited it when the Monero chain began on April 18, 2014.
+CryptoNight's design used AES, 64-bit multiplication, and a memory-hard
+scratchpad sized to fit CPU cache. Monero later changed the algorithm to
+break compatibility with known mining ASICs, but efficient CryptoNight ASICs
+were developed anyway; its original ASIC-resistance goal ultimately failed.
+
+Monero's proof-of-work timeline makes the transition clear:
+
+| Monero activation | Proof-of-work |
+|---|---|
+| Block 0 — April 18, 2014 | CryptoNight v0 |
+| Block 1,546,000 — April 6, 2018 | CryptoNight v1 |
+| Block 1,685,555 — October 18, 2018 | CryptoNight v2 |
+| Block 1,788,000 — March 9, 2019 | CryptoNight-R |
+| Block 1,978,433 — November 30, 2019 | RandomX |
+
+The switch replaced CryptoNight-R with a different algorithm. Rather than
+relying mainly on a memory-hard fixed hash and revisions intended to break
+ASIC compatibility, RandomX makes the work depend on a changing CPU program
+as well as a large memory working set.
+
+There was no earlier proof-of-work algorithm in Monero's own chain: it
+started with CryptoNight. In the broader history of cryptocurrency mining,
+proof-of-work algorithms such as Bitcoin's SHA-256 predate CryptoNight.
 
 ## Hashing Versus Brute-Force Mining
 
@@ -316,4 +371,8 @@ or network difficulty target.
 ## References
 
 - [RandomX repository (tevador/RandomX)](https://github.com/tevador/RandomX) — the reference C++ implementation and specification (`doc/specs.md`, `doc/design.md`)
+- [RandomX design document](https://github.com/tevador/RandomX/blob/master/doc/design.md) — rationale for dynamic programs, CPU targeting, chained execution, and memory-hardness
+- [Monero Docs: CryptoNight](https://docs.getmonero.org/proof-of-work/cryptonight/) — CryptoNight's origins, design goals, ASIC history, and replacement
+- [Monero technical specifications](https://docs.getmonero.org/technical-specs/) — PoW versions, block heights, and activation dates
+- [Bitcoin whitepaper](https://bitcoin.org/bitcoin.pdf) — an earlier SHA-256 proof-of-work design
 - [Monero's RandomX proof-of-work documentation](https://www.getmonero.org/resources/moneropedia/randomx.html)
