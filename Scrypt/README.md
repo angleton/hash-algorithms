@@ -45,9 +45,51 @@ The binary uses `password`, `salt`, `N = 16`, `r = 1`, `p = 1`, and a
 for password storage**. Production password storage requires an established
 library and parameters chosen for the deployment.
 
-The Cucumber feature contains end-to-end known-answer tests. This crate is for
-learning and testing, not for production password storage or cryptocurrency
-mining.
+## Stage-level BDD coverage
+
+The implementation exposes the existing stages in separate Rust modules, with
+acceptance scenarios for each step:
+
+1. **Parameter validation**: accept supported costs and reject invalid `N`,
+   zero `r`, or zero `p` before memory-hard work.
+   See [parameters](features/parameters/parameters.feature).
+2. **Input expansion**: single-iteration PBKDF2-HMAC-SHA256 produces
+   `128 * r * p` bytes, split into independent lanes.
+   See [HMAC](features/hmac/hmac.feature),
+   [PBKDF2](features/pbkdf2/pbkdf2.feature), and
+   [expansion](features/expansion/expansion.feature).
+3. **Salsa20/8**: apply eight rounds and add the original state.
+   See [Salsa20/8](features/salsa20/salsa20.feature).
+4. **BlockMix**: XOR and mix blocks, then reorder even blocks before odd ones.
+   See [BlockMix](features/block_mix/block_mix.feature).
+5. **Integerify**: read a little-endian 64-bit value from the last block.
+   See [Integerify](features/integerify/integerify.feature).
+6. **ROMix**: fill the state table, then revisit entries at data-dependent
+   indices. Each lane is processed sequentially.
+   See [ROMix](features/romix/romix.feature).
+7. **Finalization**: a second single-iteration PBKDF2 pass uses the mixed lanes
+   as its salt and emits the requested derived-key length.
+   See [finalization](features/finalization/finalization.feature).
+
+[End-to-end scenarios](features/full_hash/scrypt_hash.feature) verify known keys,
+larger blocks, multiple lanes, partial output, and the intermediate values
+through an entire derivation. Stage known answers come from RFC 7914 sections
+8-12 and RFC 4231 (HMAC). Additional small end-to-end vectors and the long-password
+unit vector were independently calculated using Python's `hashlib`.
+
+Numbered unit tests cover boundary output lengths, long passwords, Integerify's
+high bits, and invalid stage inputs. The BDD runner discovers every feature
+folder and exits unsuccessfully for failed, undefined, or skipped steps.
+
+The public `derive_key` API and CLI behavior are unchanged. Stage helpers are
+available for educational use; invalid dimensions or costs panic, while
+`validate_parameters` returns an explicit error. PBKDF2 is deliberately limited
+to Scrypt's **one iteration**, not a general-purpose password-storage API.
+Zero-byte output requests remain supported as before, although RFC 7914 specifies
+a positive derived-key length.
+
+This crate is for learning and testing, not for production password storage or
+cryptocurrency mining.
 
 From this directory, run the example or the tests:
 
@@ -56,5 +98,12 @@ cargo run
 cargo test
 ```
 
+Run only the ROMix known-answer scenario using the runner's name filter:
+
+```powershell
+cargo test --test cucumber -- --name 'RFC 7914 section 10'
+```
+
 See [RFC 7914](https://www.rfc-editor.org/rfc/rfc7914) for the full Scrypt
-specification.
+specification and [RFC 4231](https://www.rfc-editor.org/rfc/rfc4231) for the
+HMAC-SHA256 test vectors.

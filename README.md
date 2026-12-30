@@ -13,7 +13,8 @@ backend for complete hashes alongside independently implemented stages.
 - [**SHA-256**](SHA256/) — an educational, from-scratch implementation of
   the standard SHA-256 pipeline, with stage-level and end-to-end tests.
 - [**Scrypt**](Scrypt/) — an educational implementation of the memory-hard
-  password-based key derivation function used by Litecoin and other coins.
+  password-based key derivation function used by Litecoin and other coins,
+  with stage-level and end-to-end BDD tests.
 - [**BLAKE3**](BLAKE3/) — an educational, from-scratch implementation of
   unkeyed tree hashing and extendable output, with stage-level BDD scenarios
   and official known-answer vectors.
